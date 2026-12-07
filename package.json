@@ -1,0 +1,52 @@
+{
+  "name": "aspian-fingerprint",
+  "version": "0.1.0",
+  "description": "Zero-dependency deterministic artifact fingerprinting for files, cross-platform directory trees (aspian-dir-v1), and local OCI image layouts.",
+  "license": "MIT",
+  "type": "module",
+  "author": "Olanrewaju Bello <ola@aspianalliance.com>",
+  "homepage": "https://github.com/Aspian-Alliance/aspian-fingerprint#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aspian-Alliance/aspian-fingerprint.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Aspian-Alliance/aspian-fingerprint/issues"
+  },
+  "keywords": [
+    "fingerprint",
+    "sha256",
+    "oci",
+    "oci-image",
+    "directory-hash",
+    "deterministic-builds",
+    "supply-chain-security",
+    "slsa",
+    "artifact-verification",
+    "zero-dependencies"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "aspian-fingerprint": "bin/aspian-fingerprint.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "types/",
+    "test/vectors.json",
+    "action.yml",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

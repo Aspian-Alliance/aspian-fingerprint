@@ -1,0 +1,71 @@
+name: 'Aspian Artifact Fingerprint'
+description: 'Computes deterministic SHA-256 artifact fingerprints for files, cross-platform directories (aspian-dir-v1), and local OCI image layouts.'
+author: 'Aspian Alliance'
+branding:
+  icon: 'lock'
+  color: 'green'
+
+inputs:
+  path:
+    description: 'File, directory, or local OCI image layout path to fingerprint'
+    required: true
+  type:
+    description: 'Optional override: file, dir, or oci'
+    required: false
+    default: ''
+  exclude:
+    description: 'Comma-separated names or paths to exclude for directory trees'
+    required: false
+    default: ''
+  verify:
+    description: 'OCI layout verification mode: all or manifest'
+    required: false
+    default: 'all'
+
+outputs:
+  fingerprint:
+    description: 'Canonical sha256:<hex> artifact fingerprint'
+    value: ${{ steps.fp.outputs.fingerprint }}
+  json:
+    description: 'Full structured JSON output from aspian-fingerprint'
+    value: ${{ steps.fp.outputs.json }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Fingerprint artifact
+      id: fp
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_TYPE: ${{ inputs.type }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_VERIFY: ${{ inputs.verify }}
+      run: |
+        set -euo pipefail
+        ARGS=("$INPUT_PATH" "--json")
+        if [ -n "$INPUT_TYPE" ]; then
+          ARGS+=("--type" "$INPUT_TYPE")
+        fi
+        if [ -n "$INPUT_VERIFY" ]; then
+          ARGS+=("--verify" "$INPUT_VERIFY")
+        fi
+        if [ -n "$INPUT_EXCLUDE" ]; then
+          IFS=',' read -ra ITEMS <<< "$INPUT_EXCLUDE"
+          for item in "${ITEMS[@]}"; do
+            trimmed="$(echo "$item" | xargs)"
+            if [ -n "$trimmed" ]; then
+              ARGS+=("--exclude" "$trimmed")
+            fi
+          done
+        fi
+        JSON=$(node "$ACTION_PATH/bin/aspian-fingerprint.mjs" "${ARGS[@]}")
+        FP=$(node -e "console.log(JSON.parse(process.argv[1]).fingerprint)" "$JSON")
+        echo "fingerprint=$FP" >> "$GITHUB_OUTPUT"
+        {
+          echo "json<<EOF"
+          echo "$JSON"
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+        echo "Fingerprint: $FP"
