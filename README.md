@@ -6,9 +6,9 @@ Every fingerprint is `sha256:` followed by 64 lower-case hex characters—the ex
 
 | Kind | Function | Fingerprint |
 | --- | --- | --- |
-| `FILE` | `fingerprintFile(path)` | Streaming SHA-256 of the file's bytes (1 MiB chunks, TOCTOU-checked) |
-| `DIR` | `fingerprintDir(path, options)` | Cross-platform `aspian-dir-v1` canonical tree hash (Windows/Linux/macOS identical) |
-| `OCI_IMAGE` | `fingerprintOciImage(ref, options)` | Manifest digest verified offline from a local OCI image layout (and every reachable blob) |
+| `FILE` | `fingerprintFile(path)` | Streaming SHA-256 of the file's bytes (1 MiB chunks; refuses a file swapped between the check and the open) |
+| `DIR` | `fingerprintDir(path, options)` | Cross-platform `aspian-dir-v1` canonical tree hash (same on Windows, Linux, and macOS once executable bits are handled the same way: see Mode below) |
+| `OCI_IMAGE` | `fingerprintOciImage(ref, options)` | Manifest digest verified offline from a local OCI image layout (and every reachable blob). A digest-pinned reference (`name@sha256:…`) is parsed only and returned with `verified: false` |
 
 - **Zero runtime dependencies** (Node.js 20+ built-ins only)
 - **Published independent test vectors** (`test/vectors.json`)
@@ -54,7 +54,7 @@ npx aspian-fingerprint ./image-layout --type dir       # hash OCI layout directo
 5. **Excludes:** `.git` is excluded by default (`defaultExcludes: false` disables). `.gitignore` is never read implicitly.
 6. **Entries:** Regular files (`f`) hash file bytes; symlinks (`l`) hash NFC UTF-8 target string (with `\` mapped to `/` on Windows); empty directories are omitted; FIFOs/sockets/devices are refused (`SPECIAL_FILE`).
 7. **Symlink escape protection:** Symlinks targeting outside the root (lexically or via `realpath`) are refused by default (`SYMLINK_OUTSIDE_ROOT`) unless `allowExternalSymlinks: true`.
-8. **Mode:** `x` if executable, `-` otherwise (`detect` on POSIX, `-` on Windows unless explicit `executable: [paths]` is provided).
+8. **Mode:** `x` if executable, `-` otherwise (`detect` on POSIX, `-` on Windows unless explicit `executable: [paths]` is provided). A tree with executable files therefore hashes differently on Windows by default. To compare across platforms, pass the same `--executable <path>` list, or `--ignore-executable`, everywhere.
 9. **Lines & Ordering:** `<type> <mode> <sha256-hex> <path>\n` sorted by raw unsigned UTF-8 bytes of `<path>`.
 10. **Digest:** `sha256:` + lower-case hex SHA-256 of `aspian-dir-v1\n` concatenated with the sorted lines. Empty tree: `sha256:93aba7bd00b3c0764d4a91efc87352a6bb9a72e5e128b7111dc405ed3a175ce9`.
 
